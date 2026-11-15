@@ -16,6 +16,7 @@ PROTOCOL_VERSION = 1
 MAX_HEADER_BYTES = 64 * 1024
 MAX_IMAGE_BYTES = 100 * 1024 * 1024
 OUTPUT_DIR = Path(__file__).resolve().with_name("screenshots")
+CONFIG_PATH = Path(__file__).resolve().with_name("controller_config.json")
 
 
 def recv_exact(sock: socket.socket, size: int) -> bytes:
@@ -40,27 +41,50 @@ def recv_json(sock: socket.socket) -> dict:
     return json.loads(recv_exact(sock, size).decode("utf-8"))
 
 
+def load_config() -> dict:
+    try:
+        with CONFIG_PATH.open("r", encoding="utf-8") as config_file:
+            data = json.load(config_file)
+        return data if isinstance(data, dict) else {}
+    except (FileNotFoundError, OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_config(host: str, port: int, token: str) -> None:
+    CONFIG_PATH.write_text(
+        json.dumps(
+            {"host": host, "port": port, "token": token},
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
 class ControllerApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Снимок экрана компьютера А")
         self.root.resizable(False, False)
+        config = load_config()
 
         frame = ttk.Frame(root, padding=16)
         frame.grid(sticky="nsew")
 
         ttk.Label(frame, text="IP компьютера А:").grid(row=0, column=0, sticky="w", pady=4)
         self.host = ttk.Entry(frame, width=28)
-        self.host.insert(0, "192.168.1.100")
+        self.host.insert(0, str(config.get("host", "192.168.1.100")))
         self.host.grid(row=0, column=1, pady=4)
 
         ttk.Label(frame, text="Порт:").grid(row=1, column=0, sticky="w", pady=4)
         self.port = ttk.Entry(frame, width=28)
-        self.port.insert(0, "5050")
+        self.port.insert(0, str(config.get("port", "5050")))
         self.port.grid(row=1, column=1, pady=4)
 
         ttk.Label(frame, text="Токен:").grid(row=2, column=0, sticky="w", pady=4)
         self.token = ttk.Entry(frame, width=28, show="•")
+        self.token.insert(0, str(config.get("token", "")))
         self.token.grid(row=2, column=1, pady=4)
 
         self.button = ttk.Button(frame, text="Сделать снимок компьютера А", command=self.take_screenshot)
@@ -82,6 +106,11 @@ class ControllerApp:
         if not host:
             messagebox.showerror("Ошибка", "Укажите IP компьютера А")
             return
+
+        try:
+            save_config(host, port, token)
+        except OSError as exc:
+            messagebox.showwarning("Настройки не сохранены", str(exc))
 
         self.button.configure(state="disabled")
         self.status.configure(text="Запрос отправляется...")
