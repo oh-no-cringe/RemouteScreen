@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import socket
 import struct
+import sys
 import threading
 import tkinter as tk
 from datetime import datetime
@@ -15,8 +16,13 @@ from tkinter import messagebox, ttk
 PROTOCOL_VERSION = 1
 MAX_HEADER_BYTES = 64 * 1024
 MAX_IMAGE_BYTES = 100 * 1024 * 1024
-OUTPUT_DIR = Path(__file__).resolve().with_name("screenshots")
-CONFIG_PATH = Path(__file__).resolve().with_name("controller_config.json")
+BASE_DIR = (
+    Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parent
+)
+OUTPUT_DIR = BASE_DIR / "screenshots"
+CONFIG_PATH = BASE_DIR / "controller_config.json"
 
 
 def recv_exact(sock: socket.socket, size: int) -> bytes:

@@ -130,7 +130,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Фоновый агент снимков экрана для компьютера А")
     parser.add_argument("--bind", default="0.0.0.0", help="Адрес прослушивания, по умолчанию вся локальная сеть")
     parser.add_argument("--port", type=int, default=5050, help="TCP-порт, по умолчанию 5050")
-    parser.add_argument("--token", default="", help="Общий секретный токен с компьютером Б")
+    parser.add_argument(
+        "--token",
+        default="",
+        help="Общий секретный токен с компьютером Б; если не указан, включается тестовый режим без авторизации",
+    )
     parser.add_argument(
         "--no-auth",
         action="store_true",
@@ -139,9 +143,8 @@ def main() -> None:
     parser.add_argument("--log-file", type=Path, help="Необязательный путь к файлу журнала")
     args = parser.parse_args()
     token = args.token.strip()
-    if not token and not args.no_auth:
-        parser.error("Токен не должен быть пустым")
-    run(args.bind, args.port, token, args.log_file, args.no_auth)
+    no_auth = args.no_auth or not token
+    run(args.bind, args.port, token, args.log_file, no_auth)
 
 
 if __name__ == "__main__":
